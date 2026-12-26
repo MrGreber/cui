@@ -1,7 +1,7 @@
 #pragma once
 
-#ifndef H_DEFINES
-#define H_DEFINES
+#ifndef DEFINES_H
+#define DEFINES_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -26,5 +26,21 @@
 #define uptr uintptr_t
 #define iptr intptr_t
 
-#define private(func) __private_##func
-#endif // H_DEFINES
+#if defined(_WIN32) || defined(_WIN64)
+#define WINDOWS
+#define finline __forceinline
+#define char_t wchar_t
+#elif defined(__linux__)
+#define LINUX
+#define finline inline
+#define char_t char
+#else
+#error "Unknown/Unsupported operating system"
+#endif
+
+#ifndef NULL
+#define NULL (void*)0
+#endif
+
+#endif // DEFINES_H
+

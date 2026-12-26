@@ -1,14 +1,15 @@
 #pragma once
 
-#ifndef TYPES_H
-#define TYPES_H
+#ifndef GEOMETRY_H
+#define GEOMETRY_H
+
 #include <defines.h>
-#include <math-utils.h>
+
 
 typedef union vertex_buffer {
     u32 id;
     struct {
-        u32 gl_id : 31;
+        u32 gl_id : 1;
         u32 dynamic : 1;
     };
 } vert_buf_t;
@@ -32,45 +33,43 @@ typedef struct vertex_array_element {
     };
 } vert_elem_t;
 
-static_assert(sizeof(vert_buf_t) == 4);
-static_assert(sizeof(vert_elem_t) == 8);
-
 typedef struct vertex_array {
     u32 id;
     u32 stride;
     u32 count;
     u32 capacity;
-    vert_elem_t* elem;
+    vert_elem_t* elems;
 } vert_array_t;
 
-typedef enum mesh_tag {
+typedef enum mesh_tag : u16 {
     RECT_MESH = 0,
-    __MESH_TAG_COUNT__,
-    DYNAMIC_MESH
+    __MESH_TAGS__,
 } mesh_tag_t;
 
+#define DYNAMIC_MESH (__MESH_TAGS__)
+
 typedef struct mesh_metadata {
-    mesh_tag_t tag;
-    vert_buf_t vb;
     vert_array_t* va;
+    vert_buf_t vb;
+    mesh_tag_t tag;
+
+    u16 alignment;
 } mesh_metadata_t, static_mesh_t;
 
 typedef struct dynamic_mesh {
     mesh_metadata_t metadata;
     elem_buf_t eb;
-
-    struct {
-        u32 count;
-        u32 capacity;
-        u32* data;
-    } indices;
-
-    struct {
-        u32 count;
-        u32 capacity;
-        f32* data;
-    } vertices;
-    u16 alignment;
+        
+    u32 indices_count;
+    u32 indices_capacity;
+    u32* indices;
+    
+    u32 vertices_count;
+    u32 vertices_capacity;
+    f32* vertices;
 } dynamic_mesh_t, mesh_t;
 
-#endif // TYPES_H
+
+
+
+#endif // GEOMETRY_H

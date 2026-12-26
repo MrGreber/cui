@@ -1,43 +1,30 @@
-cmake_minimum_required(VERSION 3.31)
-project(cui C)
-
+cmake_minimum_required(VERSION 4.1)
+project(cui_test C)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_C_STANDARD 23)
 
-if(MSVC)
-    set(COMMON_FLAGS /O2;/utf-8;/arch:AVX2)
-else()
-    set(COMMON_FLAGS -O3;-mavx2;-mfma;-msse4.2)
-endif()
-
-add_compile_options(${COMMON_FLAGS})
 
 file(GLOB SOURCE "Source/*.c")
-file(GLOB UI "UI/*.c")
-file(GLOB DS "Data-Structures/*.c")
 
 add_library(glad STATIC External/Source/glad.c)
 target_include_directories(glad PUBLIC External/Include)
+set_target_properties(glad PROPERTIES EXPORT_COMPILE_COMMANDS OFF)
 
-add_executable(cui
+add_executable(cui_test
         ${SOURCE}
-        ${UI}
-        ${DS}
         test.c
-        entry.c
 )
 
-target_include_directories(cui SYSTEM PRIVATE
+target_include_directories(cui_test SYSTEM PRIVATE
         External/Include
-        UI
         Include
-        Data-Structures
 )
 
-set_target_properties(cui PROPERTIES
+set_target_properties(cui_test PROPERTIES
         WIN32_EXECUTABLE FALSE
 )
 
-target_compile_definitions(cui PRIVATE
+target_compile_definitions(cui_test PRIVATE
         SIMD
         GLFW_STATIC
         UNICODE _UNICODE
@@ -45,16 +32,8 @@ target_compile_definitions(cui PRIVATE
 )
 
 find_package(OpenGL REQUIRED)
-
-include(CheckCCompilerFlag)
-
-if(MSVC)
-    set(GLFW_LIBRARY "${CMAKE_CURRENT_SOURCE_DIR}/External/Library/glfw3.lib")
-else()
-    set(GLFW_LIBRARY "${CMAKE_CURRENT_SOURCE_DIR}/External/Library/libglfw3.a")
-endif()
-
-target_link_libraries(cui PRIVATE
+set(GLFW_LIBRARY "${CMAKE_CURRENT_SOURCE_DIR}/External/Library/libglfw3.a")
+target_link_libraries(cui_test PRIVATE
         glad
         OpenGL::GL
         ${GLFW_LIBRARY}
@@ -66,3 +45,4 @@ target_link_libraries(cui PRIVATE
 )
 
 
+target_compile_options(cui_test PRIVATE -O3 -march=native)
