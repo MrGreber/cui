@@ -2,7 +2,6 @@
 #include <debugger.h>
 #include <utils.h>
 
-
 #include <glad.h>
 
 vert_buf_t new_vertex_buffer(const bool dynamic, const void* vertices, const u32 size) {
@@ -254,3 +253,87 @@ void vertex_array_set_attributes(vert_array_t* va, vert_buf_t vb) {
         offset += elem->count * glSizeOf(elem->gl_type);
     }
 }
+
+
+const static char* static_mesh_labels[__MESH_TAGS__] = {
+    [RECT_MESH] = "rectangle",
+};
+
+struct mesh_range {
+    struct { u32 offset, count; } vertex;
+    struct { u32 offset, count; } index;
+    u64 attributes;
+};
+
+const static struct mesh_range mesh_range_table[__MESH_TAGS__] = {
+    {
+        0, 16, 0, 6, 
+        MESH_2D | MESH_UV0 | MESH_EB 
+    },
+};
+
+const static struct { 
+    u64 attribute; 
+    u32 count; 
+} mesh_attribute_table[] = {
+    { MESH_2D, 2 },
+    { MESH_3D, 3 },
+    { MESH_UV0, 2 },
+    { MESH_UV1, 2 },
+    { MESH_TEX_IDX, 1 },
+    { MESH_COLOR, 4 },
+    { MESH_NORM, 3 }
+};
+
+#include "mesh.h"
+
+static static_mesh_t* new_static_mesh(mesh_cache_t* cache, mesh_tag_t tag) {
+    static_mesh_t* mesh = &cache->statics.meshes[tag];
+    if (mesh->va) return mesh;
+
+    mesh->va = new_vertex_array(2);
+    if (!mesh->va) {
+        logFatal(ERR_GEOMETRY, "Failed to create vertex array for static mesh %s.", static_mesh_labels[tag]);
+        goto cleanup;
+    }
+    
+    __auto_type range = &mesh_range_table[tag];
+    for (u32 i = 0; i < sizeof(mesh_attribute_table) / sizeof(mesh_attribute_table[0]); i++) {
+        if (range->attributes & (1ull << i)) {
+            vertex_array_push_f32(mesh->va, mesh_attribute_table[i].count);
+        }
+    }
+    
+    f32* vertices = (f32*)__vertices + range->vertex.offset;
+    u32 count = range->vertex.count;
+    mesh->vb = new_vertex_buffer(false, vertices, count * sizeof(f32));
+    if (mesh->vb.id) {
+        logFatal(ERR_GEOMETRY, "Failed to create vertex buffer for static mesh %s.", static_mesh_labels[tag]);
+        goto cleanup;
+    }
+    bind_vertex_array(mesh->va);
+    bind_vertex_buffer(mesh->vb);
+    vertex_array_set_attributes(mesh->va, mesh->vb);
+    if (!cache->statics.eb.id) {
+        cache->statics.eb = new_element_buffer(false, __indices, sizeof(__indices));
+        if (!cache->statics.eb.id) {
+            logFatal(ERR_GEOMETRY, "Failed to creat element buffer for static mesh %s.", static_mesh_labels[tag]);
+            goto cleanup;
+        }
+    }
+    mesh->tag = tag;
+    return mesh;
+cleanup:
+    for (tag = RECT_MESH; tag < __MESH_TAGS__; tag++) {
+        static_mesh_t* mesh = &cache->statics.meshes[tag];
+        if (mesh->vb.id) {
+            del_vertex_array(mesh->va);
+            del_vertex_buffer(&mesh->vb);
+        }
+    }
+    if (cache->statics.eb.id) del_element_buffer(&cache->statics.eb);
+    return NULL;
+}
+
+
+//static dynamic_mesh_t* 
